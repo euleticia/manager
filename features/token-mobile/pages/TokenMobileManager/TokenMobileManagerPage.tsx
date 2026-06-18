@@ -14,6 +14,7 @@ import {
 import { AppLayout } from '../../../../shared/components/layout/AppLayout'
 import { ConfirmSettingsModal } from '../../../../shared/components/modal/ConfirmSettingsModal'
 import { SettingsModal } from '../../../../shared/components/modal/SettingsModal'
+import { TokenActionModal } from '../../components/TokenActionModal/TokenActionModal'
 import { TokenResultsTable, type TokenResultRow } from '../../components/TokenResultsTable/TokenResultsTable'
 import { TokenHistoryPage } from '../TokenHistory/TokenHistoryPage'
 import {
@@ -29,11 +30,42 @@ import { tokenMobileManagerStyles as styles } from './TokenMobileManagerPage.sty
 const statusOptions = ['Ativo', 'Inativo', 'Pendente']
 const businessUnitOptions = ['Unidade A', 'Unidade B', 'Unidade C']
 
+type TokenActionType = 'block' | 'unblock'
+
+type TokenActionState = {
+  type: TokenActionType
+  row: TokenResultRow
+}
+
+const tokenActionReasons = [
+  { value: 'security-suspect', label: 'Suspeita de segurança' },
+  { value: 'user-request', label: 'Solicitação do usuário' },
+  { value: 'operational-adjustment', label: 'Ajuste operacional' },
+  { value: 'other', label: 'Outros' },
+]
+
+const tokenActionContent = {
+  block: {
+    title: 'Bloquear token',
+    getSubtitle: (tokenId: string) => `Você deseja bloquear o token Id ${tokenId} ?`,
+  },
+  unblock: {
+    title: 'Desbloquear token',
+    getSubtitle: (tokenId: string) => `Você deseja desbloquear o token Id ${tokenId} ?`,
+  },
+} satisfies Record<TokenActionType, {
+  title: string
+  getSubtitle: (tokenId: string) => string
+}>
+
 export function TokenMobileManagerPage() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [confirmConfigId, setConfirmConfigId] = useState<TokenMobileConfigId | null>(null)
   const [searchPerformed, setSearchPerformed] = useState(false)
   const [historyTokenId, setHistoryTokenId] = useState<string | null>(null)
+  const [tokenAction, setTokenAction] = useState<TokenActionState | null>(null)
+  const [tokenActionReason, setTokenActionReason] = useState('')
+  const [tokenActionComment, setTokenActionComment] = useState('')
 
   function handleSearch() {
     // TODO: substituir o mock pela chamada à API com os filtros
@@ -47,6 +79,27 @@ export function TokenMobileManagerPage() {
 
   function handleOpenHistory(row: TokenResultRow) {
     setHistoryTokenId(row.id)
+  }
+
+  function handleOpenTokenAction(type: TokenActionType, row: TokenResultRow) {
+    setTokenAction({ type, row })
+    setTokenActionReason('')
+    setTokenActionComment('')
+  }
+
+  function handleCloseTokenAction() {
+    setTokenAction(null)
+    setTokenActionReason('')
+    setTokenActionComment('')
+  }
+
+  function handleConfirmTokenAction() {
+    if (!tokenActionReason) {
+      return
+    }
+
+    // TODO: integrar com API de bloqueio/desbloqueio usando tokenAction e justificativa
+    handleCloseTokenAction()
   }
 
   function handleBackFromHistory() {
@@ -64,6 +117,9 @@ export function TokenMobileManagerPage() {
 
   const activeConfirmConfig = confirmConfigId
     ? tokenMobileConfirmConfigs[confirmConfigId]
+    : null
+  const activeTokenActionContent = tokenAction
+    ? tokenActionContent[tokenAction.type]
     : null
 
   function handleOpenConfirm(configId: TokenMobileConfigId) {
@@ -221,6 +277,8 @@ export function TokenMobileManagerPage() {
           <TokenResultsTable
             rows={tokenResultsMock}
             onHistory={handleOpenHistory}
+            onBlock={row => handleOpenTokenAction('block', row)}
+            onUnblock={row => handleOpenTokenAction('unblock', row)}
           />
         )}
       </Box>
@@ -242,6 +300,21 @@ export function TokenMobileManagerPage() {
           description={activeConfirmConfig.description}
           field={activeConfirmConfig.field}
           confirmQuestion={activeConfirmConfig.confirmQuestion}
+        />
+      )}
+
+      {tokenAction && activeTokenActionContent && (
+        <TokenActionModal
+          open={Boolean(tokenAction)}
+          title={activeTokenActionContent.title}
+          subtitle={activeTokenActionContent.getSubtitle(tokenAction.row.id)}
+          reasons={tokenActionReasons}
+          selectedReason={tokenActionReason}
+          comment={tokenActionComment}
+          onClose={handleCloseTokenAction}
+          onConfirm={handleConfirmTokenAction}
+          onReasonChange={setTokenActionReason}
+          onCommentChange={setTokenActionComment}
         />
       )}
     </AppLayout>
