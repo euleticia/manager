@@ -12,7 +12,11 @@ import {
 } from '@mui/material'
 import { loginFormStyles as styles } from './LoginForm.styles'
 
-export function LoginForm() {
+type LoginFormProps = {
+  onLoginSuccess?: () => void
+}
+
+export function LoginForm({ onLoginSuccess }: LoginFormProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -21,11 +25,14 @@ export function LoginForm() {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setIsLoading(true)
-    setTimeout(() => setIsLoading(false), 1500)
+    setTimeout(() => {
+      setIsLoading(false)
+      onLoginSuccess?.()
+    }, 1500)
   }
 
   function handleSSO() {
-    console.log('SSO login')
+    onLoginSuccess?.()
   }
 
   return (
